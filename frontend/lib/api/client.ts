@@ -27,6 +27,7 @@ export type ApprovalRequest = Schemas["ApprovalRequest"]
 export type CreateCaseRequest = Schemas["CreateCaseRequest"]
 export type InjectionFlags = Schemas["InjectionFlags"]
 export type InjectionFlag = Schemas["InjectionFlag"]
+export type ReviewerMessage = Schemas["ReviewerMessage"]
 
 /** Every backend (and proxy) error is {"error": {"code", "message"}} (api/errors.py). */
 export class ApiError extends Error {
