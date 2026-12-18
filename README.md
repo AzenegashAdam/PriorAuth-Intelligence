@@ -81,6 +81,8 @@ as a team first.
 
 ## Evaluation cases
 
+Results against the proposal targets, baselines and ablations: [docs/evaluation.md](docs/evaluation.md).
+
 `data/cases/` holds 40 cases: `case_001` is hand-written; `case_002`..`case_040` are
 generated label first by `priorauth.generator` (15 complete, 10 red-flag, 10 missing
 documents, 5 conflicting therapy dates; 5 contain prompt injections; 15 dev, 25 test).
