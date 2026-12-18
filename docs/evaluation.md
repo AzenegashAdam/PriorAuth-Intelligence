@@ -151,7 +151,7 @@ and prior-imaging extraction is the most direct way to raise route accuracy.
 
 ```
 uv sync --extra dev --extra data --extra agents --extra ml
-docker compose run eval            # dev-split end-to-end evaluation (rules-only intake)
+uv run python -m priorauth.evaluation.e2e_eval --split dev --intake rules --out reports   # dev split, rules-only intake
 uv run python -m priorauth.evaluation.reviewer_eval --split dev --answers rules
 uv run python -c "from priorauth.policy.search import policy_recall_at_3 as r; print(r(False), r(True))"
 ```

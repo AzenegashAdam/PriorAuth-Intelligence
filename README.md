@@ -27,10 +27,10 @@ After [Setup](#setup), each of these works on its own:
 uv run python -m priorauth.run data/cases/case_001 --as-of 2026-12-01
 
 # 2. Review screen (Streamlit): approve, reject or ask for changes
-uv run streamlit run src/priorauth/ui/app.py      # or: docker compose up ui  -> http://localhost:8501
+uv run streamlit run src/priorauth/ui/app.py      # -> http://localhost:8501
 
 # 3. Dev-split evaluation, written to reports/
-docker compose run eval
+uv run python -m priorauth.evaluation.e2e_eval --split dev --intake rules --out reports
 
 # 4. API (needs BACKEND_API_KEY and DATABASE_URL; send X-API-Key), docs at http://localhost:8080/docs
 uv sync --extra dev --extra data --extra agents --extra ml --extra server
@@ -38,7 +38,8 @@ uv run uvicorn priorauth.api.main:app --reload --port 8080
 ```
 
 The full reviewer web app (upload, live run progress, evidence viewer, reviewer chat, approval
-and packet PDF) runs on top of the API: see [frontend/README.md](frontend/README.md).
+and packet PDF) runs on top of the API: see [frontend/README.md](frontend/README.md), or start the
+whole stack (API, Postgres and web app) with Docker as described in [Docker](#docker).
 
 Without a Gemini key everything still runs: intake uses rules only, policy search uses BM25, the
 letter uses its template, and the reviewer chat answers from the rules engine.
@@ -104,6 +105,29 @@ The intake tool also needs the Tesseract OCR program (not a pip package). Window
 macOS: `brew install tesseract`; Debian/Ubuntu and Docker: `apt-get install tesseract-ocr`.
 If it lives elsewhere, set `TESSERACT_CMD` in `.env`. Without it, OCR tests are skipped and
 scanned files and insurance cards yield no facts.
+
+## Docker
+
+`Dockerfile.vercel` (repo root) is the production API image: FastAPI + Tesseract, only the
+`server` extra from `uv.lock`, a non-root user, port from `PORT` (default 8080). Vercel's
+Container Runtime builds it; Cloud Run can run the same image. It holds the sample cases'
+documents and the committed `reports/*.json`, never `.env`, tests or the cases' `clean/` text.
+
+```bash
+docker build -f Dockerfile.vercel -t priorauth-api .
+docker run -p 8080:8080 -e BACKEND_API_KEY=local-dev-only-key priorauth-api   # /docs, /health
+
+# Full stack: api + Postgres 16 + Next.js dev server (frontend/.env.local for the login)
+docker compose -f infra/docker-compose.yml up --build    # http://localhost:3000
+```
+
+OCR tests inside the image (tests and the full cases are mounted, pytest goes to `/tmp`):
+
+```bash
+docker run --rm -v "$PWD/tests:/app/tests:ro" -v "$PWD/data/cases:/app/data/cases:ro" \
+  priorauth-api sh -c "pip install -q --target /tmp/pt pytest && \
+  PYTHONPATH=/tmp/pt python -m pytest -q -p no:cacheprovider tests/test_intake_ocr.py"
+```
 
 ## Layout
 
