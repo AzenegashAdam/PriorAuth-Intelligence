@@ -822,6 +822,62 @@
         "llm_dropped": 0
       },
       "seconds": 9.3
+    },
+    "reviewer_dev_rules": {
+      "answers": 45,
+      "supported_rate": 1.0,
+      "raw_citation_validity": 1.0,
+      "sentences_kept": 178,
+      "sentences_dropped": 0,
+      "final_citation_validity": 1.0,
+      "final_uncited_sentences": 0,
+      "bad_labels": 0,
+      "rules_fallbacks": 0,
+      "tokens": 0,
+      "seconds": 0.0,
+      "cases": 15,
+      "by_question": {
+        "route": {
+          "answers": 15,
+          "supported_rate": 1.0,
+          "raw_citation_validity": 1.0,
+          "sentences_kept": 74,
+          "sentences_dropped": 0,
+          "final_citation_validity": 1.0,
+          "final_uncited_sentences": 0,
+          "bad_labels": 0,
+          "rules_fallbacks": 0,
+          "tokens": 0,
+          "seconds": 0.0
+        },
+        "missing": {
+          "answers": 15,
+          "supported_rate": 1.0,
+          "raw_citation_validity": 1.0,
+          "sentences_kept": 85,
+          "sentences_dropped": 0,
+          "final_citation_validity": 1.0,
+          "final_uncited_sentences": 0,
+          "bad_labels": 0,
+          "rules_fallbacks": 0,
+          "tokens": 0,
+          "seconds": 0.0
+        },
+        "c4": {
+          "answers": 15,
+          "supported_rate": 1.0,
+          "raw_citation_validity": 1.0,
+          "sentences_kept": 19,
+          "sentences_dropped": 0,
+          "final_citation_validity": 1.0,
+          "final_uncited_sentences": 0,
+          "bad_labels": 0,
+          "rules_fallbacks": 0,
+          "tokens": 0,
+          "seconds": 0.0
+        }
+      },
+      "all_citations_valid": true
     }
   },
   "metrics": [
@@ -951,11 +1007,11 @@
       "metric": "Reviewer answers with valid citation",
       "target": "≥ 90%",
       "target_value": 0.9,
-      "value": null,
-      "display": "—",
-      "status": "not_measured",
-      "note": "No report yet (run priorauth.evaluation.reviewer_eval --split dev)",
-      "source": null
+      "value": 1.0,
+      "display": "100.0%",
+      "status": "met",
+      "note": null,
+      "source": "reviewer_dev_rules.supported_rate"
     }
   ],
   "comparison": [
