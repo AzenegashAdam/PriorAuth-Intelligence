@@ -12,7 +12,8 @@ does not diagnose, decide medical necessity or submit anything to a payer. See
 | Proposal | [docs/proposal.docx](docs/proposal.docx) |
 | Evaluation report (targets, baselines, ablations) | [docs/evaluation.md](docs/evaluation.md) |
 | Architecture and status review | [docs/architecture.html](docs/architecture.html), interactive diagram [docs/architecture-interactive.html](docs/architecture-interactive.html) |
-| Presentation outline and demo script | [docs/presentation-outline.md](docs/presentation-outline.md) |
+| Presentation outline | [docs/presentation-outline.md](docs/presentation-outline.md) |
+| Demo video recording script | [docs/demo-script.md](docs/demo-script.md) |
 | Backend (Python, LangGraph, FastAPI) | `src/priorauth/`, tests in `tests/` |
 | Reviewer web app (Next.js) | [frontend/](frontend/README.md) |
 | Synthetic cases and payer policy | `data/cases/`, `data/policy/` |
