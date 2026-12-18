@@ -12,6 +12,7 @@ does not diagnose, decide medical necessity or submit anything to a payer. See
 | Proposal | [docs/proposal.docx](docs/proposal.docx) |
 | Evaluation report (targets, baselines, ablations) | [docs/evaluation.md](docs/evaluation.md) |
 | Architecture and status review | [docs/architecture.html](docs/architecture.html), interactive diagram [docs/architecture-interactive.html](docs/architecture-interactive.html) |
+| Slides (10, with speaker notes) | [docs/presentation.pptx](docs/presentation.pptx) |
 | Presentation outline | [docs/presentation-outline.md](docs/presentation-outline.md) |
 | Live demo script (deployed app, 3 min) | [docs/demo-script.md](docs/demo-script.md) |
 | Demo video recording script | [docs/demo-video-script.md](docs/demo-video-script.md) |
