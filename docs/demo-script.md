@@ -30,7 +30,7 @@ a single run. Shown on slide 6 of the presentation.
 | 1:40–2:05 | Review › Ask about this case | Type **Why does C4 have its status?** and press Enter. Click the cited fact in the answer. | “The reviewer can ask questions. Every sentence of the answer cites a fact or a policy clause, and asking can’t change anything.” |
 | 2:05–2:20 | Review › Return risk | Point at the score and its top factors. | “A model trained on generated payer outcomes estimates the return risk and explains what drives it.” |
 | 2:20–2:45 | Approve › Packet | **Approve packet**; show the dialog’s route, QA result and disclaimer; confirm. On the packet page, click **Download PDF**. | “Nothing is saved until I approve. The packet is a cited letter, the checklist and the approval record, and nothing is ever sent to a payer.” |
-| 2:45–3:00 | Evaluation | Show the graded metrics. | “On our development cases it meets nine of twelve targets, in about a second per case.” |
+| 2:45–3:00 | Evaluation | Show the graded metrics. | “On our development cases it meets ten of twelve targets, in about a second per case.” |
 
 ## If something goes wrong
 

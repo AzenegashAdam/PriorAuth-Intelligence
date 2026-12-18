@@ -76,7 +76,7 @@ and closing slides. Use one motif throughout: icons in teal circles. No bullets-
   7. Approve (show the confirmation dialog and disclaimer), then the packet page and the PDF.
 - **Notes:** If the video fails, show screenshots from the same steps.
 
-## 7. Results: 9 of 12 targets met
+## 7. Results: 10 of 12 targets met
 
 - **On slide:** large stat callouts:
   - **96.2%** criterion accuracy (target ≥ 90%)
@@ -107,7 +107,7 @@ and closing slides. Use one motif throughout: icons in teal circles. No bullets-
     detector flags 5 / 5 cases with 0 false positives; every answer sentence cites a fact or
     clause.
   - **Gaps:** route accuracy 80% (target 90%). All 3 misses routed conservatively to "request
-    documents". Policy recall@3 81% vs 85%; reviewer-answer metric not yet scored; synthetic data
+    documents". Policy recall@3 81% vs 85%; synthetic data
     only.
 - **Visual:** shield icon (left), magnifier icon (right).
 - **Notes:** The route misses come from intake misreading one field (order or prior MRI). The

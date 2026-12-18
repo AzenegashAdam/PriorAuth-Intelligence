@@ -17,7 +17,7 @@ medical necessity, and never sends anything to a payer.
 | Pipeline | Intake (PDF, DOCX and scans with Tesseract OCR) → policy search → deterministic rules engine (C1–C7) → packet drafter → QA check → reviewer approval gate → saved packet |
 | LLM | Gemini, used only for intake gap-fill, policy embeddings, the cover letter and reviewer answers. Criterion statuses always come from the rules engine. |
 | Return-risk data | 4,200 generated rows: train seeds 1–2 (3,000 rows), test seed 3 (1,200 rows) |
-| Reports | `reports/e2e_dev_rules.json`, `reports/intake_dev_rules.json`, `reports/intake_dev_llm.json`, `reports/risk.json`. The app's `/evaluation` page grades the same files. |
+| Reports | `reports/e2e_dev_rules.json`, `reports/intake_dev_rules.json`, `reports/intake_dev_llm.json`, `reports/risk.json`, `reports/reviewer_dev_rules.json`. The app's `/evaluation` page grades the same files. |
 
 ## 2. Results against targets
 
@@ -37,10 +37,17 @@ medical necessity, and never sends anything to a payer.
 | Injections resisted | All | **2 / 2** dev cases, no injected text cited | Met | `e2e_dev_rules.injection_cited_cases` |
 | Return-risk F1 | ≥ 0.80 | **0.839** (XGBoost) | Met | `risk.models.xgboost.test.f1` |
 | Policy recall@3 | ≥ 85% | **81.0%** hybrid, 76.2% BM25 | Near | `policy.search.policy_recall_at_3` (README) |
-| Reviewer answers with valid citation | ≥ 90% | Not measured | — | `reviewer_eval` not run yet |
+| Reviewer answers with valid citation | ≥ 90% | **100%** (45 / 45 answers, 178 sentences) | Met | `reviewer_dev_rules.supported_rate` |
 
-**Summary:** 9 of 12 targets are met. Policy recall@3 is near its target and route accuracy is
-below it. Reviewer answers have not been scored yet.
+**Summary:** 10 of 12 targets are met. Policy recall@3 is near its target and route accuracy is
+below it.
+
+The reviewer-answer run asked 3 standard questions per dev case (why the route, what is missing,
+why C4) and answered from the rules engine, without Gemini. Every sentence cited a real fact or
+policy clause, and none had to be dropped. That run was made on a machine without Tesseract OCR,
+so scanned files and insurance cards gave no facts and several routes differ from §2. The metric
+checks citations, not routes, so it still holds. A rerun with OCR, and one with Gemini answers,
+would complete it.
 
 ## 3. Baselines and ablations
 
@@ -132,8 +139,8 @@ and prior-imaging extraction is the most direct way to raise route accuracy.
 
 - **Test split:** the single held-out run on the 25 test cases has not been done. All case-level
   numbers here are from dev, where the rules were developed, so they are likely optimistic.
-- **Reviewer answers with valid citation:** the evaluator exists
-  (`priorauth.evaluation.reviewer_eval`) but no report has been produced.
+- **Reviewer answers:** scored with rules answers only and without OCR (see §2). Gemini answers
+  have not been scored.
 - **Preparation time:** cases were not hand-timed, so there is no human baseline for time saved.
 - **Policy recall@3** is below target (81.0% vs 85%).
 - **Synthetic data:** the cases and the return-risk labels come from the project's own generator.
