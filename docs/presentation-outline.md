@@ -1,7 +1,7 @@
 # PriorAuth Intelligence: presentation outline
 
 Ten slides for a talk of about 12 minutes, including the 3-minute demo video. Numbers come from
-[evaluation.md](evaluation.md) (dev split). Each slide lists its title (the message), what goes on
+[evaluation.md](evaluation.md): the held-out test split (25 cases), with dev for comparison. Each slide lists its title (the message), what goes on
 it, and the speaker notes.
 
 Visual direction: a teal primary colour (the app's theme), white content slides, and dark title
@@ -78,52 +78,59 @@ and closing slides. Use one motif throughout: icons in teal circles. No bullets-
   show screenshots from the same steps, or run the live demo on the deployed app with
   [demo-script.md](demo-script.md).
 
-## 7. Results: 10 of 12 targets met
+## 7. Results on 25 held-out cases: 10 of 12 targets met
 
-- **On slide:** large stat callouts:
-  - **96.2%** criterion accuracy (target ≥ 90%)
-  - **100%** missing-document recall (≥ 90%)
+- **On slide:** large stat callouts (test split, rules-only intake):
+  - **92.6%** criterion accuracy (target ≥ 90%)
+  - **100%** missing-document recall, 7 / 7 (≥ 90%)
   - **100%** letter citation validity (≥ 95%)
-  - **75 / 75** planted unsupported claims caught by QA
+  - **125 / 125** planted unsupported claims caught by QA
+  - **91.8%** key-field extraction, 94.5% with Gemini (≥ 90%)
   - **0.839** return-risk F1 (≥ 0.80)
-  - **95.2%** key-field extraction (≥ 90%)
-- **Small print:** dev split, 15 cases; 1.05 s per case; 0 LLM tokens in the rules-only path.
-- **Visual:** six stat tiles.
-- **Notes:** These are dev-split numbers. Say whether the test split was run before the talk
-  (see evaluation.md §7).
+- **Small print:** test split, 25 cases, run once; 0.22 s per case and 0 LLM tokens rules-only,
+  21.7 s with Gemini. Not met: route accuracy 76% (target 90%), policy recall@3 81% (85%).
+- **Visual:** six stat tiles, with the two misses in a smaller row underneath.
+- **Notes:** The test split was run once, after all code was frozen (evaluation.md §1). Return-risk
+  F1 is on separate generated rows, and reviewer answers (45 / 45 cited) were scored on dev only.
 
-## 8. Baselines: the simple method was often enough
+## 8. Baselines: where the errors come from
 
 - **On slide:** three small native bar charts side by side:
-  - Intake fact accuracy: rules 95.2% vs rules + Gemini 96.1%.
-  - Policy recall@3: BM25 76.2% vs hybrid 81.0% (target line at 85%).
-  - Return-risk F1: logistic regression 0.804 vs XGBoost 0.839 (target line at 0.80).
-- **Takeaway line:** "Rules-only intake is the default: Gemini adds 1 point of fact accuracy but
-  routes one more case wrongly."
-- **Notes:** QA ablation: without the QA check, all 75 planted claims would reach the letter.
+  - Route accuracy (dev): real intake 80% vs gold facts given directly (oracle) **100%**.
+  - Key-field extraction (test): rules 91.8% vs rules + Gemini 94.5%; route 76% for both.
+  - Fact accuracy by source (test, rules): clean PDF and DOCX 100%, card photos 99.3%, scans 83.7%.
+- **Takeaway line:** "With correct facts, every route is right. Every miss starts on a
+  hard-to-read scan."
+- **Notes:** Other baselines in evaluation.md §3: BM25 76.2% vs hybrid 81.0% policy recall;
+  logistic regression 0.804 vs XGBoost 0.839; without the QA check none of the 125 planted claims
+  is caught.
 
 ## 9. Safe by design, and honest about the gaps
 
 - **On slide:** two columns.
-  - **Safety results:** 0 writes without approval; 2 / 2 injection cases resisted; the injection
-    detector flags 5 / 5 cases with 0 false positives; every answer sentence cites a fact or
+  - **Safety results (test):** 0 writes without approval in 25 / 25 runs; 3 / 3 injection cases
+    resisted; 125 / 125 planted claims caught; every reviewer answer sentence cites a fact or
     clause.
-  - **Gaps:** route accuracy 80% (target 90%). All 3 misses routed conservatively to "request
-    documents". Policy recall@3 81% vs 85%; synthetic data
+  - **Gaps:** route accuracy 76% (target 90%). 4 of the 6 misses fell back to "request
+    documents", but **2 ended at "not eligible"**. Policy recall@3 81% vs 85%. Synthetic data
     only.
 - **Visual:** shield icon (left), magnifier icon (right).
-- **Notes:** All three route misses come from heavily speckled scanned pages, where OCR loses
-  key characters (an NPI digit, an order date, the prior MRI date). The system never claimed a
-  criterion was met without evidence. Seven OCR settings were tried; each fixed some facts and
-  broke as many others, so none was kept (evaluation.md §9).
+- **Notes:** Say the two unsafe misses plainly; they are the most important finding
+  (evaluation.md §4). case_004: OCR lost the "Red flags" line, the rules read that as "no red
+  flag", and the six-week rule failed a patient who was exempt. case_023 with Gemini: the start
+  and end dates of therapy became the same day, so therapy counted as zero weeks. A reviewer sees
+  the cited evidence and decides, and nothing is sent to a payer, but a reviewer who trusted the
+  proposal could reject a case that qualifies.
 
 ## 10. Next steps
 
 - **On slide:** three numbered steps:
-  1. Re-read a scanned page at 400 DPI only when a required field fails a check (like the
-     existing NPI check-digit retry), to lift route accuracy.
-  2. Test on real, de-identified referrals and payer outcomes.
-  3. Add more procedures and payer policies beyond CPT 72148.
+  1. A missing or unreadable red-flag line, or impossible therapy dates, make the criterion
+     *unknown* instead of failing it, so these cases route to "request documents".
+  2. Re-read a scanned page at 400 DPI when a required field fails a check, extending the NPI
+     check-digit retry.
+  3. A larger test set with real, de-identified fax noise before any real-world claim.
 - **Closing line:** "Packets prepared by agents, decided by people."
 - **Visual:** dark background, matching slide 1. Repo link and QR code.
-- **Notes:** Thank the audience and take questions.
+- **Notes:** Step 1 changes the rules engine, so it needs a team decision and a new dev run
+  (evaluation.md §8). Thank the audience and take questions.
