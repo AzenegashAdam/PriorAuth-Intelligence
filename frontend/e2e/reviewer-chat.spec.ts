@@ -4,6 +4,8 @@ import path from "node:path"
 import type { CaseDetail, ReviewerMessage } from "../lib/api/client"
 import { REVIEW_CASE } from "../lib/test/review-fixtures"
 
+import { takeOwnAddress } from "./client-address"
+
 /**
  * Reviewer chat on the review screen with the network mocked in the browser: starter questions,
  * a cited answer whose fact opens its line in the evidence viewer, and the rate-limit error with
@@ -78,6 +80,7 @@ async function openReview(page: Page) {
     r.fulfill({ json: { case_id: "case_026", checked: 2, unread: 0, flags: [] } })
   )
   await page.route("**/api/cases/case_026/documents/1/text*", (r) => r.fulfill({ json: PAGE_TEXT }))
+  await takeOwnAddress(page)
   await page.goto("/login?callbackUrl=%2Fcases%2Fcase_026")
   await page.getByLabel("Username").fill(USER)
   await page.getByLabel("Password").fill(PASSWORD)
