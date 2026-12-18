@@ -238,7 +238,10 @@ export function useAskReviewer(caseId: string) {
           citations: [],
           at: new Date().toISOString(),
         }
-        queryClient.setQueryData(key, { ...previous, reviewer_chat: [...previous.reviewer_chat, asked] })
+        queryClient.setQueryData(key, {
+          ...previous,
+          reviewer_chat: [...previous.reviewer_chat, asked],
+        })
       }
       return { previous }
     },

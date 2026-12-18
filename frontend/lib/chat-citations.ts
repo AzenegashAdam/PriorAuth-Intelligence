@@ -10,9 +10,7 @@ type Fact = Schemas["Fact"]
  * Anything else in brackets ("[sic]") stays text.
  */
 export type ChatSegment =
-  | { kind: "text"; text: string }
-  | { kind: "fact"; id: string }
-  | { kind: "clause"; id: string }
+  { kind: "text"; text: string } | { kind: "fact"; id: string } | { kind: "clause"; id: string }
 
 const MARKER = /\[(F\d+|C\d+(?:\.\d+)*)\]/gi
 

@@ -303,7 +303,10 @@ function FactButton({
       title={citationSpoken(source, documents)}
       aria-pressed={active}
       onClick={() => onCite?.(source)}
-      className={cn("tabular-nums aria-pressed:border-primary aria-pressed:bg-primary/10", className)}
+      className={cn(
+        "tabular-nums aria-pressed:border-primary aria-pressed:bg-primary/10",
+        className
+      )}
     >
       <FileTextIcon aria-hidden />
       {/* The name must contain the visible text (WCAG 2.5.3), so no aria-label. */}
@@ -315,8 +318,7 @@ function FactButton({
 /** Starter questions the rule engine can answer even without Gemini (agents/reviewer.py). */
 export function suggestedQuestions(detail: CaseDetail): string[] {
   const criteria = detail.readiness?.criteria ?? []
-  const open =
-    criteria.find((c) => c.status === "not_met" || c.status === "unknown") ?? criteria[0]
+  const open = criteria.find((c) => c.status === "not_met" || c.status === "unknown") ?? criteria[0]
   const out = ["Why is the route what it is?", "What is missing?"]
   if (open) out.push(`Why does ${open.criterion} have its status?`)
   return out
