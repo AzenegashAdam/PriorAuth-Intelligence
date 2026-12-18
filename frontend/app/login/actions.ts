@@ -8,6 +8,13 @@ import { loginSchema, type LoginValues } from "@/lib/auth/login-schema"
 
 export type LoginResult = { error: string } | undefined
 
+const INVALID_LOGIN = "Username or password is incorrect. Check both and try again."
+
+/** The admin hint names what to check (docs/deploy/vercel.md, "Sign-in problems"). */
+function unavailable(): string {
+  return "Sign-in is not available right now. Ask your administrator to check AUTH_SECRET, BACKEND_URL and the backend."
+}
+
 /** Signs in and redirects; returns a message the form shows when it fails. */
 export async function login(values: LoginValues, callbackUrl: string | null): Promise<LoginResult> {
   const parsed = loginSchema.safeParse(values)
@@ -17,10 +24,9 @@ export async function login(values: LoginValues, callbackUrl: string | null): Pr
   } catch (error) {
     if (error instanceof AuthError) {
       return {
-        error:
-          error.type === "CredentialsSignin"
-            ? "Username or password is incorrect. Check both and try again."
-            : "Sign-in is not available right now. Ask your administrator to check AUTH_SECRET and DEMO_USERS.",
+        // A wrong username or password, and every backend refusal (locked, disabled, unknown:
+        // one 401), is CredentialsSignin; a backend that cannot answer is any other AuthError.
+        error: error.type === "CredentialsSignin" ? INVALID_LOGIN : unavailable(),
       }
     }
     throw error // the redirect after a successful sign-in

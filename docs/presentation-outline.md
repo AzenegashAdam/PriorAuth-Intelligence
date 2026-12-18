@@ -74,7 +74,9 @@ and closing slides. Use one motif throughout: icons in teal circles. No bullets-
   5. Reviewer chat: "Why does C4 have its status?" Show the cited answer and open its fact.
   6. Return-risk card with its top factors.
   7. Approve (show the confirmation dialog and disclaimer), then the packet page and the PDF.
-- **Notes:** If the video fails, show screenshots from the same steps.
+- **Notes:** Full shot list in [demo-video-script.md](demo-video-script.md). If the video fails,
+  show screenshots from the same steps, or run the live demo on the deployed app with
+  [demo-script.md](demo-script.md).
 
 ## 7. Results: 10 of 12 targets met
 
@@ -110,14 +112,16 @@ and closing slides. Use one motif throughout: icons in teal circles. No bullets-
     documents". Policy recall@3 81% vs 85%; synthetic data
     only.
 - **Visual:** shield icon (left), magnifier icon (right).
-- **Notes:** The route misses come from intake misreading one field (order or prior MRI). The
-  system never claimed a criterion was met without evidence. The fix is better extraction for
-  those fields.
+- **Notes:** All three route misses come from heavily speckled scanned pages, where OCR loses
+  key characters (an NPI digit, an order date, the prior MRI date). The system never claimed a
+  criterion was met without evidence. Seven OCR settings were tried; each fixed some facts and
+  broke as many others, so none was kept (evaluation.md §9).
 
 ## 10. Next steps
 
 - **On slide:** three numbered steps:
-  1. Improve order and prior-imaging extraction to lift route accuracy.
+  1. Re-read a scanned page at 400 DPI only when a required field fails a check (like the
+     existing NPI check-digit retry), to lift route accuracy.
   2. Test on real, de-identified referrals and payer outcomes.
   3. Add more procedures and payer policies beyond CPT 72148.
 - **Closing line:** "Packets prepared by agents, decided by people."

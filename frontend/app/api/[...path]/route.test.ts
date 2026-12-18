@@ -65,6 +65,41 @@ describe("/api proxy", () => {
     expect(headers.get("accept")).toBe("application/json")
   })
 
+  it("adds the backend identity headers from the session and drops browser copies", async () => {
+    authMock.mockResolvedValue({
+      user: { name: "reviewer1", id: "u_123", sessionVersion: 4, role: "viewer" },
+    })
+    await GET(
+      req("/api/cases", {
+        headers: {
+          "X-User-Id": "u_admin",
+          "X-Session-Version": "99",
+          "X-Client-IP": "10.9.9.9",
+          "X-Role": "admin",
+          "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+        },
+      }),
+      ctx(["cases"])
+    )
+    const headers = new Headers(fetchMock.mock.calls[0]![1].headers)
+    expect(headers.get("x-user-id")).toBe("u_123")
+    expect(headers.get("x-session-version")).toBe("4")
+    expect(headers.get("x-client-ip")).toBe("203.0.113.7")
+    expect(headers.get("x-reviewer")).toBe("reviewer1")
+    // The role is never sent: FastAPI reads it from the database.
+    expect(headers.get("x-role")).toBeNull()
+    expect(headers.get("x-forwarded-for")).toBeNull()
+  })
+
+  it("sends no user id or version for a demo session, and loopback without x-forwarded-for", async () => {
+    authMock.mockResolvedValue({ user: { name: "reviewer1", id: "reviewer1", role: "reviewer" } })
+    await GET(req("/api/cases", { headers: { "X-User-Id": "u_admin" } }), ctx(["cases"]))
+    const headers = new Headers(fetchMock.mock.calls[0]![1].headers)
+    expect(headers.get("x-user-id")).toBeNull()
+    expect(headers.get("x-session-version")).toBeNull()
+    expect(headers.get("x-client-ip")).toBe("127.0.0.1")
+  })
+
   it("forwards a POST body", async () => {
     await POST(
       req("/api/cases/case_001/approval", {
@@ -80,18 +115,31 @@ describe("/api proxy", () => {
     expect(await new Response(init.body).json()).toEqual({ decision: "approved" })
   })
 
-  it.each([[[".."]], [["cases", "..", "health"]], [["auth", "session"]], [["uploads"]], [[]]])(
-    "refuses the path %j",
-    async (path) => {
-      const res = await GET(req("/api/x"), ctx(path))
-      expect(res.status).toBe(404)
-      expect(fetchMock).not.toHaveBeenCalled()
-    }
-  )
+  it.each([
+    [[".."]],
+    [["cases", "..", "health"]],
+    [["auth", "session"]],
+    [["uploads"]],
+    [["internal", "auth", "login"]],
+    [["internal", "auth", "session"]],
+    [[]],
+    // ACC-16: a decoded "/" (from %2F) in a segment would reach /internal after uvicorn
+    // decodes the path again; "\" and "%" (double encoding) likewise.
+    [["internal/auth", "session"]],
+    [["internal/auth/login"]],
+    [["cases", "a/b"]],
+    [["cases", "..\\internal"]],
+    [["internal%2Fauth", "session"]],
+    [["cases", "a%2Fb"]],
+  ])("refuses the path %j", async (path) => {
+    const res = await GET(req("/api/x"), ctx(path))
+    expect(res.status).toBe(404)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 
-  it("encodes each segment, so a segment cannot add path parts", async () => {
-    await GET(req("/api/cases/a%2Fb"), ctx(["cases", "a/b?x=1"]))
-    expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases/a%2Fb%3Fx%3D1")
+  it("encodes each segment, so a segment cannot add a query or fragment", async () => {
+    await GET(req("/api/cases/a%3Fx%3D1"), ctx(["cases", "a?x=1#y"]))
+    expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases/a%3Fx%3D1%23y")
   })
 
   it("passes backend errors through with their status", async () => {
@@ -157,6 +205,62 @@ describe("/api proxy", () => {
     const res = await GET(req("/api/cases"), ctx(["cases"]))
     expect(res.status).toBe(502)
     expect((await res.json()).error.code).toBe("backend_unreachable")
+  })
+
+  describe("on Vercel (P-41)", () => {
+    const RELATED = JSON.stringify([
+      {
+        project: { id: "prj_api", name: "priorauth-api" },
+        production: { alias: "priorauth-api.vercel.app", url: "priorauth-api-abc.vercel.app" },
+        preview: { branch: "priorauth-api-git-feat-x-team.vercel.app" },
+      },
+    ])
+
+    it("a preview calls the priorauth-api preview of the same branch", async () => {
+      vi.stubEnv("VERCEL_ENV", "preview")
+      vi.stubEnv("VERCEL_RELATED_PROJECTS", RELATED)
+      await GET(req("/api/cases"), ctx(["cases"]))
+      expect(fetchMock.mock.calls[0]![0]).toBe(
+        "https://priorauth-api-git-feat-x-team.vercel.app/cases"
+      )
+    })
+
+    it("a preview without a related API preview falls back to BACKEND_URL", async () => {
+      vi.stubEnv("VERCEL_ENV", "preview")
+      vi.stubEnv("VERCEL_RELATED_PROJECTS", "")
+      await GET(req("/api/cases"), ctx(["cases"]))
+      expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases")
+    })
+
+    it("production always uses BACKEND_URL, never a related project's host", async () => {
+      vi.stubEnv("VERCEL_ENV", "production")
+      vi.stubEnv("VERCEL_RELATED_PROJECTS", RELATED)
+      await GET(req("/api/cases"), ctx(["cases"]))
+      expect(fetchMock.mock.calls[0]![0]).toBe("http://backend.test:8080/cases")
+    })
+
+    it("sends the protection bypass secret only when it is configured", async () => {
+      await GET(req("/api/cases"), ctx(["cases"]))
+      expect(
+        new Headers(fetchMock.mock.calls[0]![1].headers).has("x-vercel-protection-bypass")
+      ).toBe(false)
+
+      vi.stubEnv("BACKEND_PROTECTION_BYPASS", "bypass-secret-123")
+      await GET(req("/api/cases"), ctx(["cases"]))
+      expect(
+        new Headers(fetchMock.mock.calls[1]![1].headers).get("x-vercel-protection-bypass")
+      ).toBe("bypass-secret-123")
+    })
+
+    it("never forwards a bypass header sent by the browser", async () => {
+      await GET(
+        req("/api/cases", { headers: { "x-vercel-protection-bypass": "from-the-browser" } }),
+        ctx(["cases"])
+      )
+      expect(
+        new Headers(fetchMock.mock.calls[0]![1].headers).has("x-vercel-protection-bypass")
+      ).toBe(false)
+    })
   })
 
   it("answers 503 when BACKEND_URL or the key is missing", async () => {

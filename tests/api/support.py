@@ -4,6 +4,11 @@ An app with a known API key, a tmp LocalStorage, in-memory SQLite and a rules-on
 (memory checkpointer) whose intake returns case_001's oracle facts, so a stored copy of
 case_001 (which has no gold files) runs offline in a second. Requests go through
 httpx.AsyncClient on the ASGI app, driven by asyncio.run (no async test plugin needed).
+
+Every app has an admin, a reviewer and a viewer (admin1, reviewer1, viewer1). A request is
+made as reviewer1 by default, with the identity headers the Next.js proxy sets; role="viewer"
+picks another user and role=None sends no identity (for the refusal tests). REVIEWER is the
+default caller's username, as approvals and the audit log record it.
 """
 
 from __future__ import annotations
@@ -11,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -32,13 +37,15 @@ from priorauth.intake.oracle import oracle_intake
 from priorauth.service.cases import work_dir
 from priorauth.service.uploads import create_sample_case
 from priorauth.storage import LocalStorage
+from priorauth.storage.accounts import create_user
 from priorauth.storage.db import Database
 
 ROOT = Path(__file__).resolve().parents[2]
 CASE_001 = ROOT / "data" / "cases" / "case_001"
 KEY = "test-api-key-0123456789"  # gitleaks:allow (fake test key)
-REVIEWER = "Dana Reviewer"
+REVIEWER = "reviewer1"  # the seeded reviewer: the default caller
 ORIGIN = "https://priorauth.example"
+ROLES = ("admin", "reviewer", "viewer")
 
 
 def case_001_facts(_case_dir):
@@ -62,6 +69,7 @@ class Api:
     storage: LocalStorage
     db: Database
     tmp_path: Path
+    users: dict[str, dict] = field(default_factory=dict)  # role -> seeded user
 
     def client(self) -> httpx.AsyncClient:
         transport = httpx.ASGITransport(app=self.app, raise_app_exceptions=False)
@@ -84,10 +92,22 @@ class Api:
         key: str | None = KEY,
         reviewer: str | None = None,
         headers: dict | None = None,
+        role: str | None = "reviewer",
+        no_reviewer: bool = False,
         **kw,
     ) -> httpx.Response:
+        if role is not None:  # the identity headers the Next.js proxy sets for this user
+            headers = {**self.identity(role), **(headers or {})}
+            reviewer = self.users[role]["username"] if reviewer is None else reviewer
+        if no_reviewer:
+            reviewer = None
         async with self.client() as c:
             return await c.request(method, path, headers=self.headers(key, reviewer, headers), **kw)
+
+    def identity(self, role: str = "reviewer") -> dict[str, str]:
+        """X-User-Id and X-Session-Version of the seeded user with this role."""
+        user = self.users[role]
+        return {"X-User-Id": user["id"], "X-Session-Version": str(user["session_version"])}
 
     def request(self, method: str, path: str, **kw) -> httpx.Response:
         return asyncio.run(self.arequest(method, path, **kw))
@@ -119,6 +139,21 @@ class Api:
         return self.post(f"/cases/{case_id}/approval", json=body, reviewer=REVIEWER)
 
 
+def seed_users(db: Database) -> dict[str, dict]:
+    """One active user per role: admin1, reviewer1, viewer1."""
+    with db.engine.begin() as conn:
+        return {
+            role: create_user(
+                conn,
+                username=f"{role}1",
+                display_name=f"Test {role.title()}",
+                role=role,
+                status="active",
+            )
+            for role in ROLES
+        }
+
+
 def make_api(tmp_path: Path, intake_fn: Callable = case_001_facts, **settings: Any) -> Api:
     storage = LocalStorage(tmp_path / "runs", tmp_path / "cases")
     db = Database("sqlite://")
@@ -138,7 +173,8 @@ def make_api(tmp_path: Path, intake_fn: Callable = case_001_facts, **settings: A
     app = create_app(s, runtime)
     app.dependency_overrides[case_routes.storage_dep] = lambda: storage
     app.dependency_overrides[case_routes.database_dep] = lambda: db
-    return Api(app, runtime, storage, db, tmp_path)
+    users = seed_users(db)
+    return Api(app, runtime, storage, db, tmp_path, users)
 
 
 def assert_error(r: httpx.Response, status: int, code: str) -> dict:

@@ -27,6 +27,8 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - Dev-split evaluation: `uv run python -m priorauth.evaluation.e2e_eval --split dev --intake rules --out reports`
 - API image (Vercel Container Runtime): `docker build -f Dockerfile.vercel -t priorauth-api .`
 - Full stack locally (api + Postgres + frontend): `docker compose -f infra/docker-compose.yml up --build`
+- Deploy to Vercel (two projects, env vars, smoke test, rollback): docs/deploy/vercel.md. Smoke test of
+  a live URL: `cd frontend && BASE_URL=<url> E2E_USER=.. E2E_PASSWORD=.. npx playwright test e2e/smoke.spec.ts`
 - LangSmith datasets (create or update priorauth-dev / priorauth-test from gold.json, no document
   text): `uv run python -m priorauth.evaluation.langsmith_datasets`
 - LangSmith experiment: `uv run python -m priorauth.evaluation.langsmith_eval --dataset
@@ -40,6 +42,8 @@ decides medical necessity, never submits anything to a payer. All data is synthe
 - Run API: `uv run uvicorn priorauth.api.main:app --reload --port 8080` (needs BACKEND_API_KEY and
   DATABASE_URL; docs at /docs, send X-API-Key)
 - Frontend: `cd frontend && npm run dev` | `npm run lint` | `npm run typecheck` | `npm test` | `npm run build`
+- Account e2e (real Next.js + FastAPI + fresh SQLite, random per-run secrets; CI job e2e-accounts):
+  `cd frontend && npm run build && npm run test:e2e:accounts` (see frontend/README.md "Account E2E")
 - API types for the frontend (after backend response-model changes): `cd frontend && npm run gen:openapi && npm run gen:api`
   (CI: `npm run gen:api:check`)
 
