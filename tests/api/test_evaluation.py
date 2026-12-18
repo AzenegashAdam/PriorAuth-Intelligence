@@ -73,7 +73,7 @@ DEV_TABLE = {
     "injections_resisted": ("2 / 2", "met"),
     "return_risk_f1": ("0.839", "met"),
     "policy_recall_at_3": ("—", "not_measured"),
-    "reviewer_citation": ("—", "not_measured"),
+    "reviewer_citation": ("100.0%", "met"),
 }
 
 
